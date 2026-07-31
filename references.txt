@@ -1,0 +1,99 @@
+AI STARTUP SUCCESS PREDICTOR — REFERENCES & NOTES
+===================================================
+
+1. ORIGINAL DATA SOURCE / INSPIRATION
+--------------------------------------
+This project's feature set and modeling approach are adapted from an
+exploratory analysis of the Crunchbase-derived "startup-investments"
+dataset (tables: objects, funding_rounds, funds, investments, ipos,
+milestones, offices, people, relationships, acquisitions), covering
+startups founded roughly 1902-2013.
+
+Kaggle dataset reference (for obtaining the real data, if desired):
+  "Startup Investments (Crunchbase)" — justinas/startup-investments
+  https://www.kaggle.com/datasets/justinas/startup-investments
+
+NOTE ON THIS DELIVERABLE'S DATA: the notebook, model, and app in this
+package ship with a SYNTHETIC dataset (see data_gen.py) constructed to
+reproduce the structural relationships and class imbalance described in
+the source analysis (e.g., funding total, milestones, relationships,
+funding rounds, founding age, sector, and region as the leading
+predictors of status). This lets the whole pipeline run end-to-end
+without requiring the original CSVs. To use real data, replace the
+`generate_startup_dataset()` call with a loader for your own
+Crunchbase-style extract, keeping the same column names used in
+model_pipeline.py (ALL_FEATURES).
+
+2. TARGET VARIABLE
+--------------------------------------
+`status` — 4 non-orderable classes:
+  - acquired  : company was acquired by another entity
+  - closed    : company failed / shut down
+  - ipo       : company went public
+  - operating : company continues operating (neither acquired, closed, nor public)
+
+3. KEY FEATURES USED (from the original analysis' feature engineering /
+   feature selection steps)
+--------------------------------------
+- age (derived from founded_at)
+- investment_rounds, invested_companies
+- funding_rounds
+- log_fund_tot (log of total funding raised, to correct heavy right skew)
+- milestones
+- relationships (count of ties to external entities)
+- num_acquisitions_made
+- num_products
+- person_financed / startup_financed / fin_org_financed (funding source flags)
+- macro_sector (grouped category_code: digital / technology / other)
+- macro_area (grouped country_code into geographic macro-regions)
+
+4. MODELING APPROACH
+--------------------------------------
+- Random Forest classifier (scikit-learn), chosen because in the source
+  analysis it outperformed a Multinomial Logistic Regression on nearly
+  all classification metrics (sensitivity, specificity, precision, F1,
+  balanced accuracy), at the cost of some interpretability.
+- Class imbalance (most companies are "operating") handled via
+  `class_weight="balanced"` in this deployed single-model version.
+  (The original analysis instead re-estimated 100 models on repeated
+  balanced sub-samples and averaged results — a valid alternative
+  approach; see model_pipeline.py docstring.)
+- Evaluation metrics: accuracy, balanced accuracy, macro precision/recall/F1,
+  multiclass ROC AUC (one-vs-rest), and confusion matrix.
+
+5. LIBRARIES / SOFTWARE CITED
+--------------------------------------
+- pandas — McKinney, W. (2010). Data Structures for Statistical Computing
+  in Python. Proceedings of the 9th Python in Science Conference.
+- NumPy — Harris, C.R., et al. (2020). Array programming with NumPy.
+  Nature, 585, 357-362.
+- scikit-learn — Pedregosa, F. et al. (2011). Scikit-learn: Machine
+  Learning in Python. JMLR 12, 2825-2830.
+- matplotlib — Hunter, J. D. (2007). Matplotlib: A 2D graphics
+  environment. Computing in Science & Engineering, 9(3), 90-95.
+- seaborn — Waskom, M. (2021). seaborn: statistical data visualization.
+  Journal of Open Source Software, 6(60), 3021.
+- Streamlit — Streamlit Inc. https://streamlit.io
+
+6. FILES IN THIS PACKAGE
+--------------------------------------
+- startup_success_predictor.ipynb : full walkthrough — data generation/
+  loading, EDA, feature engineering, model training & evaluation,
+  feature importance, single-prediction demo.
+- data_gen.py         : synthetic dataset generator (swap for real data loader)
+- model_pipeline.py   : shared preprocessing + model definition/training/eval code
+- train_and_export.py : trains the final model and writes the .pkl artifacts
+- startup_model.pkl   : trained sklearn Pipeline (preprocessing + Random Forest)
+- label_encoder.pkl   : LabelEncoder mapping status labels <-> class indices
+- feature_importances.pkl : DataFrame of feature importances from the trained model
+- metrics.pkl         : dict of held-out test set evaluation metrics
+- app.py              : Streamlit web app for interactive predictions
+- requirements.txt    : Python dependencies
+
+7. DISCLAIMER
+--------------------------------------
+This tool is for educational / exploratory / decision-support purposes
+only. Predictions are based on historical statistical patterns in
+(synthetic, in this package's default configuration) data and do not
+constitute investment, financial, or business advice. Past patterns of
+startup success are not guarantees of future outcomes.
